@@ -26,7 +26,7 @@ async function submit() {
   try {
     await auth.login(form)
     ElMessage.success('登录成功')
-    router.replace(String(route.query.redirect || '/dashboard'))
+    router.replace(String(route.query.redirect || '/admin/dashboard'))
   } catch (error) {
     ElMessage.error(error.message)
   } finally {
@@ -89,7 +89,12 @@ async function submit() {
           <span>演示管理员：admin / Admin@123</span>
           <span>演示员工：employee / Staff@123</span>
         </div>
+        <div class="admin-entry-links">
+          <router-link to="/">返回游客端</router-link>
+          <router-link to="/guest/login">游客登录入口</router-link>
+        </div>
       </div>
     </section>
   </div>
 </template>
+

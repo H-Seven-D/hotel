@@ -25,6 +25,7 @@ public class Booking {
     private Integer guestCount;
     private BigDecimal totalAmount;
     private String status;
+    private String source;
     private String remark;
     private Long createdBy;
     private LocalDateTime createdAt;
@@ -39,3 +40,5 @@ public class Booking {
     @TableField(exist = false)
     private String customerPhone;
 }
+
+

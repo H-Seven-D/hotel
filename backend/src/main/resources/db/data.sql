@@ -7,6 +7,11 @@ VALUES
     (2, 'employee', 'Staff@123', '前台员工', '13800000002', 'EMPLOYEE', 1),
     (3, 'zhangmin', 'Staff@123', '张敏', '13800000003', 'EMPLOYEE', 1);
 
+INSERT IGNORE INTO sys_user
+    (username, password, real_name, phone, role, status)
+VALUES
+    ('13900002001', 'Guest@123', '游客测试', '13900002001', 'GUEST', 1);
+
 INSERT IGNORE INTO property
     (id, name, type, address, phone, description, status)
 VALUES
@@ -42,6 +47,10 @@ VALUES
     (2, '林舟', '13900001002', '330105199408080022', 'linzhou@example.com', '常客'),
     (3, '周可', '13900001003', '330108199612120033', 'zhouke@example.com', '需要儿童用品');
 
+INSERT IGNORE INTO customer
+    (name, phone, user_id, email, remark)
+SELECT '游客测试', '13900002001', id, 'guest@example.com', '游客端演示账号'
+FROM sys_user WHERE username = '13900002001';
 INSERT IGNORE INTO booking
     (id, booking_no, property_id, room_id, customer_id, check_in_date, check_out_date,
      guest_count, total_amount, status, remark, created_by)
@@ -124,6 +133,13 @@ VALUES
     ('DEMO-D0-B', 2, 7, 1, DATE_ADD(CURDATE(), INTERVAL 1 DAY),
      DATE_ADD(CURDATE(), INTERVAL 2 DAY), 2, 298.00, 'CONFIRMED', '近日预订演示订单', 2, NOW());
 
+INSERT IGNORE INTO booking
+    (booking_no, property_id, room_id, customer_id, check_in_date, check_out_date,
+     guest_count, total_amount, status, source, remark, created_by, created_at)
+SELECT 'DEMO-GUEST-01', 2, 8, c.id, DATE_ADD(CURDATE(), INTERVAL 5 DAY),
+       DATE_ADD(CURDATE(), INTERVAL 7 DAY), 2, 596.00, 'PENDING', 'GUEST',
+       '游客端演示预订', c.user_id, NOW()
+FROM customer c WHERE c.phone = '13900002001' AND c.user_id IS NOT NULL;
 INSERT IGNORE INTO room_status_log
     (id, room_id, room_no, before_status, after_status, operator_id, operator_name, notes)
 VALUES
@@ -138,3 +154,8 @@ VALUES
     (2, 3, 1, CURDATE(), 'AFTERNOON', 'SCHEDULED', '负责入住与客房协调'),
     (3, 2, 2, DATE_ADD(CURDATE(), INTERVAL 1 DAY), 'MORNING', 'SCHEDULED', '城市酒店前台'),
     (4, 3, 1, DATE_ADD(CURDATE(), INTERVAL 2 DAY), 'NIGHT', 'SCHEDULED', '夜间值守');
+
+
+
+
+

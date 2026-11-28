@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import {
+  Avatar,
   Calendar,
   Collection,
   DataAnalysis,
@@ -28,17 +29,18 @@ const mobileOpen = ref(false)
 
 const menuItems = computed(() => {
   const items = [
-    { path: '/dashboard', label: '运营总览', icon: DataAnalysis },
-    { path: '/properties', label: '门店管理', icon: OfficeBuilding },
-    { path: '/rooms', label: '房型房间', icon: Grid },
-    { path: '/bookings', label: '预订入住', icon: Calendar },
-    { path: '/customers', label: '客户档案', icon: User },
-    { path: '/schedules', label: '排班调度', icon: Operation }
+    { path: '/admin/dashboard', label: '运营总览', icon: DataAnalysis },
+    { path: '/admin/properties', label: '门店管理', icon: OfficeBuilding },
+    { path: '/admin/rooms', label: '房型房间', icon: Grid },
+    { path: '/admin/bookings', label: '预订入住', icon: Calendar },
+    { path: '/admin/customers', label: '客户档案', icon: User },
+    { path: '/admin/schedules', label: '排班调度', icon: Operation }
   ]
   if (auth.isAdmin) {
     items.push(
-      { path: '/employees', label: '员工管理', icon: UserFilled },
-      { path: '/audit', label: '审计中心', icon: Document }
+      { path: '/admin/employees', label: '员工管理', icon: UserFilled },
+      { path: '/admin/guests', label: '游客账号', icon: Avatar },
+      { path: '/admin/audit', label: '审计中心', icon: Document }
     )
   }
   return items
@@ -64,14 +66,14 @@ async function handleLogout() {
     type: 'warning'
   })
   await auth.logout()
-  router.replace('/login')
+  router.replace('/admin/login')
 }
 </script>
 
 <template>
   <div class="app-shell">
     <aside class="sidebar" :class="{ 'sidebar--collapsed': collapsed }">
-      <button class="brand" type="button" @click="navigate('/dashboard')">
+      <button class="brand" type="button" @click="navigate('/admin/dashboard')">
         <span class="brand__mark"><el-icon><House /></el-icon></span>
         <span v-if="!collapsed" class="brand__text">
           <strong>yeu</strong>
@@ -168,3 +170,5 @@ async function handleLogout() {
     </div>
   </div>
 </template>
+
+

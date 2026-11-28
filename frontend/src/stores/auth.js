@@ -17,7 +17,13 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(readUser())
 
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
-  const displayName = computed(() => user.value?.realName || user.value?.username || '员工')
+  const isEmployee = computed(() => user.value?.role === 'EMPLOYEE')
+  const isStaff = computed(() => isAdmin.value || isEmployee.value)
+  const isGuest = computed(() => user.value?.role === 'GUEST')
+  const displayName = computed(() => {
+    if (user.value?.role === 'GUEST') return user.value?.realName || '游客'
+    return user.value?.realName || user.value?.username || '员工'
+  })
 
   function readUser() {
     try {
@@ -27,13 +33,34 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(credentials) {
-    const response = await http.post('/auth/login', credentials)
-    token.value = response.data.token
-    user.value = response.data.user
+  function persistSession(data) {
+    token.value = data.token
+    user.value = data.user
     sessionStorage.setItem(TOKEN_KEY, token.value)
     sessionStorage.setItem(USER_KEY, JSON.stringify(user.value))
+  }
+
+  async function staffLogin(credentials) {
+    const response = await http.post('/auth/login', credentials)
+    if (response.data.user.role === 'GUEST') {
+      throw new Error('请使用游客入口登录')
+    }
+    persistSession(response.data)
     return user.value
+  }
+
+  async function guestLogin(credentials) {
+    const response = await http.post('/guest/auth/login', credentials)
+    if (response.data.user.role !== 'GUEST') {
+      throw new Error('游客账号信息不正确')
+    }
+    persistSession(response.data)
+    return user.value
+  }
+
+  async function registerGuest(form) {
+    await http.post('/guest/auth/register', form)
+    return guestLogin({ phone: form.phone, password: form.password })
   }
 
   async function logout() {
@@ -58,8 +85,14 @@ export const useAuthStore = defineStore('auth', () => {
     token,
     user,
     isAdmin,
+    isEmployee,
+    isStaff,
+    isGuest,
     displayName,
-    login,
+    login: staffLogin,
+    staffLogin,
+    guestLogin,
+    registerGuest,
     logout,
     clearSession
   }

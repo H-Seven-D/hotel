@@ -71,6 +71,7 @@ public class BookingService {
         booking.setBookingNo(generateBookingNo());
         booking.setTotalAmount(calculateAmount(validated.roomType(), request));
         booking.setStatus("CONFIRMED");
+        booking.setSource("STAFF");
         booking.setCreatedBy(operator.id());
         booking.setCreatedAt(LocalDateTime.now());
         booking.setUpdatedAt(LocalDateTime.now());
@@ -106,7 +107,7 @@ public class BookingService {
         booking.setStatus("CHECKED_IN");
         booking.setUpdatedAt(LocalDateTime.now());
         bookingMapper.updateById(booking);
-        Room room = roomMapper.selectById(booking.getRoomId());
+        Room room = roomMapper.selectByIdForUpdate(booking.getRoomId());
         if (room != null) {
             room.setStatus("OCCUPIED");
             room.setUpdatedAt(LocalDateTime.now());
@@ -124,7 +125,7 @@ public class BookingService {
         booking.setStatus("COMPLETED");
         booking.setUpdatedAt(LocalDateTime.now());
         bookingMapper.updateById(booking);
-        Room room = roomMapper.selectById(booking.getRoomId());
+        Room room = roomMapper.selectByIdForUpdate(booking.getRoomId());
         if (room != null) {
             room.setStatus("CLEANING");
             room.setUpdatedAt(LocalDateTime.now());
@@ -142,8 +143,9 @@ public class BookingService {
         booking.setStatus("CANCELLED");
         booking.setUpdatedAt(LocalDateTime.now());
         bookingMapper.updateById(booking);
-        Room room = roomMapper.selectById(booking.getRoomId());
-        if (room != null && "RESERVED".equals(room.getStatus())) {
+        Room room = roomMapper.selectByIdForUpdate(booking.getRoomId());
+        if (room != null && "RESERVED".equals(room.getStatus())
+                && !hasOtherActiveBookings(room.getId(), booking.getId())) {
             room.setStatus("AVAILABLE");
             room.setUpdatedAt(LocalDateTime.now());
             roomMapper.updateById(room);
@@ -151,6 +153,30 @@ public class BookingService {
         return booking;
     }
 
+    @Transactional
+    public Booking confirm(Long id, AuthUser operator) {
+        Booking booking = requireBooking(id);
+        if (!"PENDING".equals(booking.getStatus())) {
+            throw new BusinessException("只有待确认的预订可以确认");
+        }
+        booking.setStatus("CONFIRMED");
+        booking.setUpdatedAt(LocalDateTime.now());
+        bookingMapper.updateById(booking);
+        Room room = roomMapper.selectByIdForUpdate(booking.getRoomId());
+        if (room != null && "AVAILABLE".equals(room.getStatus())) {
+            room.setStatus("RESERVED");
+            room.setUpdatedAt(LocalDateTime.now());
+            roomMapper.updateById(room);
+        }
+        return booking;
+    }
+    private boolean hasOtherActiveBookings(Long roomId, Long excludeBookingId) {
+        return bookingMapper.selectCount(new LambdaQueryWrapper<Booking>()
+                .eq(Booking::getRoomId, roomId)
+                .in(Booking::getStatus, ACTIVE_STATUSES)
+                .ne(Booking::getId, excludeBookingId)
+                .ge(Booking::getCheckOutDate, LocalDate.now())) > 0;
+    }
     public Booking requireBooking(Long id) {
         Booking booking = bookingMapper.selectById(id);
         if (booking == null) {
@@ -173,7 +199,7 @@ public class BookingService {
         if (property == null || !"ACTIVE".equals(property.getStatus())) {
             throw new BusinessException("所选门店不可预订");
         }
-        Room room = roomMapper.selectById(request.roomId());
+        Room room = roomMapper.selectByIdForUpdate(request.roomId());
         if (room == null || !request.propertyId().equals(room.getPropertyId())) {
             throw new BusinessException("所选房间不属于该门店");
         }
@@ -264,3 +290,7 @@ public class BookingService {
     ) {
     }
 }
+
+
+
+

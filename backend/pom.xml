@@ -96,7 +96,7 @@
     </dependencies>
 
     <build>
-        <directory>${project.basedir}/build</directory>
+        <directory>${project.basedir}/build-app</directory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -108,3 +108,4 @@
         </plugins>
     </build>
 </project>
+

@@ -7,7 +7,7 @@ const projectDir = path.dirname(frontendDir)
 const backendDir = path.join(projectDir, 'backend')
 const javaHome = 'C:\\Users\\MR\\.jdks\\ms-17.0.19'
 const mavenCommand = 'D:\\apache-maven-3.8.4\\bin\\mvn.cmd'
-const backendJar = path.join(backendDir, 'build', 'homestay-booking-1.0.0-exec.jar')
+const backendJar = path.join(backendDir, 'build-app', 'homestay-booking-1.0.0-exec.jar')
 const viteEntry = path.join(frontendDir, 'node_modules', 'vite', 'bin', 'vite.js')
 const healthUrl = 'http://127.0.0.1:8080/api/health'
 const requiredBackendVersion = '1.0.1'
@@ -181,3 +181,4 @@ try {
   console.error(`[启动器] 启动失败：${error.message}`)
   shutdown(1)
 }
+

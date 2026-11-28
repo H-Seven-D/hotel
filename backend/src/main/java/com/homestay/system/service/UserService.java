@@ -1,11 +1,16 @@
 package com.homestay.system.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.homestay.common.BusinessException;
 import com.homestay.common.PageResponse;
+import com.homestay.schedule.entity.EmployeeSchedule;
+import com.homestay.schedule.mapper.EmployeeScheduleMapper;
 import com.homestay.security.AuthUser;
+import com.homestay.system.entity.LoginSession;
 import com.homestay.system.entity.SysUser;
+import com.homestay.system.mapper.LoginSessionMapper;
 import com.homestay.system.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,10 +25,13 @@ import java.time.LocalDateTime;
 public class UserService {
 
     private final SysUserMapper userMapper;
+    private final EmployeeScheduleMapper scheduleMapper;
+    private final LoginSessionMapper loginSessionMapper;
     private final PasswordEncoder passwordEncoder;
 
     public PageResponse<SysUser> page(long current, long size, String keyword, String role, Integer status) {
         LambdaQueryWrapper<SysUser> query = new LambdaQueryWrapper<SysUser>()
+                .in(SysUser::getRole, "ADMIN", "EMPLOYEE")
                 .and(StringUtils.hasText(keyword), wrapper -> wrapper
                         .like(SysUser::getUsername, keyword)
                         .or()
@@ -60,6 +68,7 @@ public class UserService {
     @Transactional
     public SysUser update(Long id, UpdateUserRequest request, AuthUser operator) {
         SysUser user = requireUser(id);
+        String oldRole = user.getRole();
         validateRole(request.role());
         if (id.equals(operator.id()) && request.status() == 0) {
             throw new BusinessException("不能停用当前登录账号");
@@ -75,6 +84,9 @@ public class UserService {
         user.setStatus(request.status());
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
+        if (request.status() == 0 || !request.role().equals(oldRole)) {
+            endSessions(id);
+        }
         return user;
     }
 
@@ -87,6 +99,7 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(password));
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
+        endSessions(id);
     }
 
     @Transactional
@@ -98,6 +111,9 @@ public class UserService {
         if ("ADMIN".equals(user.getRole()) && countActiveAdmins() <= 1) {
             throw new BusinessException("系统必须至少保留一个管理员");
         }
+        endSessions(id);
+        scheduleMapper.delete(new LambdaQueryWrapper<EmployeeSchedule>()
+                .eq(EmployeeSchedule::getUserId, id));
         userMapper.deleteById(id);
     }
 
@@ -109,6 +125,13 @@ public class UserService {
         return user;
     }
 
+    private void endSessions(Long userId) {
+        loginSessionMapper.update(null, new LambdaUpdateWrapper<LoginSession>()
+                .eq(LoginSession::getUserId, userId)
+                .eq(LoginSession::getOnlineStatus, "ONLINE")
+                .set(LoginSession::getOnlineStatus, "OFFLINE")
+                .set(LoginSession::getLogoutTime, LocalDateTime.now()));
+    }
     private long countActiveAdmins() {
         return userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getRole, "ADMIN")
@@ -143,3 +166,7 @@ public class UserService {
     ) {
     }
 }
+
+
+
+

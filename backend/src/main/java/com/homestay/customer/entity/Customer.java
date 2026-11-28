@@ -15,9 +15,12 @@ public class Customer {
     private Long id;
     private String name;
     private String phone;
+    private Long userId;
     private String idCard;
     private String email;
     private String remark;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
+
+

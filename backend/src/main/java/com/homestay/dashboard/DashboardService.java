@@ -47,6 +47,10 @@ public class DashboardService {
         long reservedRooms = roomMapper.selectCount(new LambdaQueryWrapper<Room>()
                 .eq(Room::getStatus, "RESERVED"));
         long activeEmployees = userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .in(SysUser::getRole, "ADMIN", "EMPLOYEE")
+                .eq(SysUser::getStatus, 1));
+        long activeGuests = userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getRole, "GUEST")
                 .eq(SysUser::getStatus, 1));
         long onlineEmployees = loginSessionMapper.selectCount(new LambdaQueryWrapper<LoginSession>()
                 .eq(LoginSession::getOnlineStatus, "ONLINE"));
@@ -70,6 +74,7 @@ public class DashboardService {
         summary.put("todayCheckIns", todayCheckIns);
         summary.put("todayCheckOuts", todayCheckOuts);
         summary.put("activeEmployees", activeEmployees);
+        summary.put("activeGuests", activeGuests);
         summary.put("onlineEmployees", onlineEmployees);
         summary.put("monthRevenue", monthRevenue);
         summary.put("occupancyRate", occupancyRate);
@@ -125,3 +130,4 @@ public class DashboardService {
         return result;
     }
 }
+

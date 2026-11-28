@@ -211,7 +211,7 @@ async function changeStatus(row, action, message) {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    const endpoint = action === '办理入住' ? 'check-in' : action === '办理退房' ? 'check-out' : 'cancel'
+    const endpoint = action === '确认预订' ? 'confirm' : action === '办理入住' ? 'check-in' : action === '办理退房' ? 'check-out' : 'cancel'
     await http.post(`/bookings/${row.id}/${endpoint}`)
     ElMessage.success(`${action}成功`)
     load()
@@ -291,9 +291,25 @@ onMounted(async () => {
           <el-table-column label="状态" width="100">
             <template #default="{ row }"><StatusTag kind="booking" :value="row.status" /></template>
           </el-table-column>
+          <el-table-column label="来源" width="90">
+            <template #default="{ row }">
+              <el-tag :type="row.source === 'GUEST' ? 'warning' : 'info'" effect="light">
+                {{ row.source === 'GUEST' ? '游客' : '员工' }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="290" fixed="right">
             <template #default="{ row }">
               <div class="inline-actions">
+                <el-button
+                  v-if="row.status === 'PENDING'"
+                  link
+                  type="primary"
+                  :icon="CircleCheck"
+                  @click="changeStatus(row, '确认预订', `确定确认游客订单 ${row.bookingNo} 吗？`)"
+                >
+                  确认预订
+                </el-button>
                 <el-button
                   v-if="row.status === 'CONFIRMED'"
                   link
@@ -416,3 +432,4 @@ onMounted(async () => {
     </el-dialog>
   </div>
 </template>
+

@@ -53,6 +53,11 @@ public class BookingController {
         return ApiResponse.success(bookingService.update(id, request));
     }
 
+    @PostMapping("/{id}/confirm")
+    @AuditAction(module = "预订管理", action = "确认游客预订")
+    public ApiResponse<Booking> confirm(@PathVariable Long id) {
+        return ApiResponse.success(bookingService.confirm(id, SecurityUtils.currentUser()));
+    }
     @PostMapping("/{id}/check-in")
     @AuditAction(module = "入住管理", action = "办理入住")
     public ApiResponse<Booking> checkIn(@PathVariable Long id) {
@@ -71,3 +76,4 @@ public class BookingController {
         return ApiResponse.success(bookingService.cancel(id));
     }
 }
+

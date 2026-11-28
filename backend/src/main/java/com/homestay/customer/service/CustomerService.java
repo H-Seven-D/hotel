@@ -46,6 +46,9 @@ public class CustomerService {
 
     public Customer update(Long id, CustomerRequest request) {
         Customer customer = requireCustomer(id);
+        if (customer.getUserId() != null && !request.phone().equals(customer.getPhone())) {
+            throw new BusinessException("游客账号关联档案不能直接修改手机号");
+        }
         checkPhone(request.phone(), id);
         apply(customer, request);
         customer.setUpdatedAt(LocalDateTime.now());
@@ -54,7 +57,10 @@ public class CustomerService {
     }
 
     public void delete(Long id) {
-        requireCustomer(id);
+        Customer customer = requireCustomer(id);
+        if (customer.getUserId() != null) {
+            throw new BusinessException("游客账号关联档案不能直接删除");
+        }
         if (bookingMapper.selectCount(new LambdaQueryWrapper<Booking>()
                 .eq(Booking::getCustomerId, id)) > 0) {
             throw new BusinessException("该客户已有预订记录，不能删除");
@@ -96,3 +102,4 @@ public class CustomerService {
     ) {
     }
 }
+

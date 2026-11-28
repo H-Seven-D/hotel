@@ -41,9 +41,16 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/health").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/health",
+                                "/api/guest/auth/register", "/api/guest/auth/login").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/api/users/**", "/api/audit/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
+                        .requestMatchers("/api/users/**", "/api/audit/**", "/api/admin/guests/**")
+                                .hasRole("ADMIN")
+                        .requestMatchers("/api/guest/**").hasRole("GUEST")
+                        .requestMatchers("/api/properties/**", "/api/room-types/**", "/api/rooms/**",
+                                "/api/customers/**", "/api/bookings/**", "/api/schedules/**",
+                                "/api/dashboard/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
@@ -83,3 +90,4 @@ public class SecurityConfig {
         return source;
     }
 }
+

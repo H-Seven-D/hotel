@@ -98,12 +98,14 @@ CREATE TABLE IF NOT EXISTS customer (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(50) NOT NULL,
     phone VARCHAR(30) NOT NULL,
+    user_id BIGINT,
     id_card VARCHAR(30),
     email VARCHAR(100),
     remark VARCHAR(500),
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uk_customer_phone (phone),
+    UNIQUE KEY uk_customer_user (user_id),
     INDEX idx_customer_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -118,6 +120,7 @@ CREATE TABLE IF NOT EXISTS booking (
     guest_count INT NOT NULL DEFAULT 1,
     total_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
     status VARCHAR(20) NOT NULL DEFAULT 'CONFIRMED',
+    source VARCHAR(20) NOT NULL DEFAULT 'STAFF',
     remark VARCHAR(500),
     created_by BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -126,6 +129,7 @@ CREATE TABLE IF NOT EXISTS booking (
     INDEX idx_booking_room (room_id),
     INDEX idx_booking_customer (customer_id),
     INDEX idx_booking_status (status),
+    INDEX idx_booking_source (source),
     INDEX idx_booking_dates (check_in_date, check_out_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -157,3 +161,4 @@ CREATE TABLE IF NOT EXISTS employee_schedule (
     INDEX idx_schedule_work_date (work_date),
     INDEX idx_schedule_property (property_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

@@ -23,3 +23,19 @@ Thumbs.db
 # Local environment overrides
 .env
 .env.local
+
+# Temporary document conversion files
+.tmp/
+
+frontend/build-dist/
+frontend/build-check/
+
+frontend/build-check-final/
+frontend/build-check*/
+frontend/scripts/debug-*.mjs
+
+docs/*.tmp
+docs/~$*
+frontend/vite.config.js.timestamp-*.mjs
+
+backend/build-app/

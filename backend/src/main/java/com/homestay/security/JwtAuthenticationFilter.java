@@ -1,7 +1,9 @@
 package com.homestay.security;
 
 import com.homestay.system.entity.LoginSession;
+import com.homestay.system.entity.SysUser;
 import com.homestay.system.mapper.LoginSessionMapper;
+import com.homestay.system.mapper.SysUserMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +24,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final LoginSessionMapper loginSessionMapper;
+    private final SysUserMapper sysUserMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -32,7 +35,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 AuthUser user = jwtService.parseToken(authorization.substring(7));
                 LoginSession session = loginSessionMapper.selectById(user.sessionId());
-                if (session != null && "ONLINE".equals(session.getOnlineStatus())) {
+                SysUser account = sysUserMapper.selectById(user.id());
+                if (session != null && "ONLINE".equals(session.getOnlineStatus())
+                        && account != null && Integer.valueOf(1).equals(account.getStatus())
+                        && user.role().equals(account.getRole())) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     user,
@@ -48,3 +54,5 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
+
+

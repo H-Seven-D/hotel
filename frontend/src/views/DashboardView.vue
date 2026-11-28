@@ -145,7 +145,7 @@ onMounted(load)
             </div>
             <div class="stat-card__meta">
               <template v-if="auth.isAdmin">
-                在岗员工 {{ data.summary.onlineEmployees || 0 }} / {{ data.summary.activeEmployees || 0 }}
+                当前在线 {{ data.summary.onlineEmployees || 0 }} · 在岗员工 {{ data.summary.activeEmployees || 0 }} · 游客账号 {{ data.summary.activeGuests || 0 }}
               </template>
               <template v-else>统计口径为本月非取消预订</template>
             </div>
@@ -233,3 +233,4 @@ onMounted(load)
     </div>
   </div>
 </template>
+

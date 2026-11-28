@@ -45,6 +45,9 @@ public class AuthController {
                 || !passwordEncoder.matches(request.password(), user.getPassword())) {
             throw new BusinessException(401, "账号或密码不正确，或账号已停用");
         }
+        if ("GUEST".equals(user.getRole())) {
+            throw new BusinessException(403, "请使用游客入口登录");
+        }
 
         LoginSession session = new LoginSession();
         session.setUserId(user.getId());
@@ -101,3 +104,4 @@ public class AuthController {
     public record LoginResponse(String token, AuthUser user) {
     }
 }
+
