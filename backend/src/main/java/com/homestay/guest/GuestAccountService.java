@@ -14,6 +14,7 @@ import com.homestay.system.entity.SysUser;
 import com.homestay.system.mapper.LoginSessionMapper;
 import com.homestay.system.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -33,6 +34,7 @@ public class GuestAccountService {
     private final CustomerMapper customerMapper;
     private final BookingMapper bookingMapper;
     private final LoginSessionMapper loginSessionMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public PageResponse<GuestAccountView> page(long current, long size, String keyword, Integer status) {
         LambdaQueryWrapper<SysUser> query = new LambdaQueryWrapper<SysUser>()
@@ -81,6 +83,59 @@ public class GuestAccountService {
                     .set(LoginSession::getOnlineStatus, "OFFLINE")
                     .set(LoginSession::getLogoutTime, LocalDateTime.now()));
         }
+    }
+
+    public List<CustomerOption> unboundCustomers() {
+        return customerMapper.selectList(new LambdaQueryWrapper<Customer>()
+                        .isNull(Customer::getUserId)
+                        .orderByDesc(Customer::getCreatedAt))
+                .stream()
+                .map(customer -> new CustomerOption(
+                        customer.getId(), customer.getName(), customer.getPhone(), customer.getEmail()))
+                .toList();
+    }
+
+    @Transactional
+    public void createForCustomer(BindCustomerRequest request) {
+        if (!StringUtils.hasText(request.password()) || request.password().length() < 8) {
+            throw new BusinessException("初始密码至少需要 8 个字符");
+        }
+        Customer customer = customerMapper.selectById(request.customerId());
+        if (customer == null) {
+            throw new BusinessException("客户档案不存在");
+        }
+        if (customer.getUserId() != null) {
+            throw new BusinessException("该客户已经绑定游客账号");
+        }
+        if (userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getUsername, customer.getPhone())) > 0) {
+            throw new BusinessException("该手机号已存在登录账号");
+        }
+
+        SysUser user = new SysUser();
+        user.setUsername(customer.getPhone());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRealName(customer.getName());
+        user.setPhone(customer.getPhone());
+        user.setRole("GUEST");
+        user.setStatus(1);
+        user.setCreatedAt(LocalDateTime.now());
+        user.setUpdatedAt(LocalDateTime.now());
+        userMapper.insert(user);
+
+        customer.setUserId(user.getId());
+        customer.setUpdatedAt(LocalDateTime.now());
+        customerMapper.updateById(customer);
+    }
+
+    public record CustomerOption(Long id, String name, String phone, String email) {
+    }
+
+    public record BindCustomerRequest(
+            @jakarta.validation.constraints.NotNull(message = "请选择客户档案") Long customerId,
+            @jakarta.validation.constraints.NotBlank(message = "请输入初始密码")
+            @jakarta.validation.constraints.Size(min = 8, message = "初始密码至少需要 8 个字符") String password
+    ) {
     }
 
     public record GuestAccountView(

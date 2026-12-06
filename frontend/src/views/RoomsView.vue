@@ -22,6 +22,7 @@ const typeDialog = ref(false)
 const statusDialog = ref(false)
 const logDrawer = ref(false)
 const editingRoomId = ref(null)
+const editingRoomHasBookings = ref(false)
 const editingTypeId = ref(null)
 const selectedRoom = ref(null)
 const roomFormRef = ref()
@@ -157,12 +158,14 @@ function searchTypes() {
 
 function openCreateRoom() {
   editingRoomId.value = null
+  editingRoomHasBookings.value = false
   Object.assign(roomForm, defaultRoom())
   roomDialog.value = true
 }
 
 function openEditRoom(row) {
   editingRoomId.value = row.id
+  editingRoomHasBookings.value = Boolean(row.hasBookings)
   Object.assign(roomForm, {
     propertyId: row.propertyId,
     roomTypeId: row.roomTypeId,
@@ -434,30 +437,34 @@ onMounted(async () => {
             <el-select
               v-model="roomForm.propertyId"
               style="width: 100%"
+              :disabled="editingRoomHasBookings"
               @change="roomForm.roomTypeId = null"
             >
               <el-option v-for="item in properties" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="房型" prop="roomTypeId">
-            <el-select v-model="roomForm.roomTypeId" style="width: 100%">
+            <el-select v-model="roomForm.roomTypeId" style="width: 100%" :disabled="editingRoomHasBookings">
               <el-option v-for="item in filteredRoomTypes" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="房号" prop="roomNo">
-            <el-input v-model="roomForm.roomNo" placeholder="例如：A101" />
+            <el-input v-model="roomForm.roomNo" placeholder="例如：A101" :disabled="editingRoomHasBookings" />
           </el-form-item>
           <el-form-item label="楼层">
             <el-input-number v-model="roomForm.floor" :min="1" :max="99" style="width: 100%" />
           </el-form-item>
           <el-form-item label="房间状态" prop="status">
-            <el-select v-model="roomForm.status" style="width: 100%">
+            <el-select v-model="roomForm.status" style="width: 100%" :disabled="Boolean(editingRoomId)">
               <el-option v-for="item in roomStatuses" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
           <el-form-item class="span-2" label="备注">
             <el-input v-model="roomForm.notes" type="textarea" :rows="3" placeholder="例如：靠近庭院、无烟房" />
           </el-form-item>
+        </div>
+        <div v-if="editingRoomHasBookings" class="empty-note">
+          该房间已有预订记录，仅可修改楼层和备注。
         </div>
       </el-form>
       <template #footer>

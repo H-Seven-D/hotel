@@ -16,6 +16,7 @@ public class LoginSession {
     private Long userId;
     private String username;
     private String realName;
+    private String role;
     private LocalDateTime loginTime;
     private LocalDateTime logoutTime;
     private String onlineStatus;

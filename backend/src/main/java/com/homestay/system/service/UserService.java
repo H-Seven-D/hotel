@@ -19,10 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+    private static final Set<String> STAFF_ROLES = Set.of("ADMIN", "EMPLOYEE");
 
     private final SysUserMapper userMapper;
     private final EmployeeScheduleMapper scheduleMapper;
@@ -67,9 +70,10 @@ public class UserService {
 
     @Transactional
     public SysUser update(Long id, UpdateUserRequest request, AuthUser operator) {
-        SysUser user = requireUser(id);
+        SysUser user = requireStaffUser(id);
         String oldRole = user.getRole();
         validateRole(request.role());
+        validateStatus(request.status());
         if (id.equals(operator.id()) && request.status() == 0) {
             throw new BusinessException("不能停用当前登录账号");
         }
@@ -95,7 +99,7 @@ public class UserService {
         if (!StringUtils.hasText(password) || password.length() < 8) {
             throw new BusinessException("新密码至少需要 8 个字符");
         }
-        SysUser user = requireUser(id);
+        SysUser user = requireStaffUser(id);
         user.setPassword(passwordEncoder.encode(password));
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
@@ -104,7 +108,7 @@ public class UserService {
 
     @Transactional
     public void delete(Long id, AuthUser operator) {
-        SysUser user = requireUser(id);
+        SysUser user = requireStaffUser(id);
         if (id.equals(operator.id())) {
             throw new BusinessException("不能删除当前登录账号");
         }
@@ -117,10 +121,13 @@ public class UserService {
         userMapper.deleteById(id);
     }
 
-    private SysUser requireUser(Long id) {
+    private SysUser requireStaffUser(Long id) {
         SysUser user = userMapper.selectById(id);
         if (user == null) {
             throw new BusinessException("员工账号不存在");
+        }
+        if (!STAFF_ROLES.contains(user.getRole())) {
+            throw new BusinessException("游客账号只能通过游客账号接口管理");
         }
         return user;
     }
@@ -139,13 +146,20 @@ public class UserService {
     }
 
     private void validateRole(String role) {
-        if (!"ADMIN".equals(role) && !"EMPLOYEE".equals(role)) {
+        if (!STAFF_ROLES.contains(role)) {
             throw new BusinessException("员工角色不正确");
+        }
+    }
+
+    private void validateStatus(Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new BusinessException("员工账号状态不正确");
         }
     }
 
     public record CreateUserRequest(
             @jakarta.validation.constraints.NotBlank(message = "请输入登录账号") String username,
+            @jakarta.validation.constraints.NotBlank(message = "请输入初始密码")
             @jakarta.validation.constraints.Size(min = 8, message = "密码至少需要 8 个字符") String password,
             @jakarta.validation.constraints.NotBlank(message = "请输入员工姓名") String realName,
             String phone,
@@ -162,6 +176,7 @@ public class UserService {
     }
 
     public record ResetPasswordRequest(
+            @jakarta.validation.constraints.NotBlank(message = "请输入新密码")
             @jakarta.validation.constraints.Size(min = 8, message = "新密码至少需要 8 个字符") String password
     ) {
     }

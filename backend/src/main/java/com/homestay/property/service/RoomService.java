@@ -76,9 +76,24 @@ public class RoomService {
         return room;
     }
 
+    @Transactional
     public Room update(Long id, RoomRequest request) {
-        Room room = requireRoom(id);
+        Room room = roomMapper.selectByIdForUpdate(id);
+        if (room == null) {
+            throw new BusinessException("房间不存在");
+        }
         validateRequest(request, id);
+        if (!room.getStatus().equals(request.status())) {
+            throw new BusinessException("房态请通过“房间调度”修改，以确保变更记录完整");
+        }
+        long bookingCount = bookingMapper.selectCount(new LambdaQueryWrapper<Booking>()
+                .eq(Booking::getRoomId, id));
+        boolean structureChanged = !room.getPropertyId().equals(request.propertyId())
+                || !room.getRoomTypeId().equals(request.roomTypeId())
+                || !room.getRoomNo().equals(request.roomNo());
+        if (bookingCount > 0 && structureChanged) {
+            throw new BusinessException("该房间已有预订记录，不能修改所属门店、房型或房号");
+        }
         apply(room, request);
         room.setUpdatedAt(LocalDateTime.now());
         roomMapper.updateById(room);
@@ -164,11 +179,18 @@ public class RoomService {
                 .collect(Collectors.toMap(Property::getId, Function.identity()));
         Map<Long, RoomType> roomTypes = roomTypeMapper.selectBatchIds(roomTypeIds).stream()
                 .collect(Collectors.toMap(RoomType::getId, Function.identity()));
+        Set<Long> bookedRoomIds = bookingMapper.selectList(new LambdaQueryWrapper<Booking>()
+                        .select(Booking::getRoomId)
+                        .in(Booking::getRoomId, rooms.stream().map(Room::getId).toList()))
+                .stream()
+                .map(Booking::getRoomId)
+                .collect(Collectors.toSet());
         rooms.forEach(room -> {
             Property property = properties.get(room.getPropertyId());
             RoomType roomType = roomTypes.get(room.getRoomTypeId());
             room.setPropertyName(property == null ? "" : property.getName());
             room.setRoomTypeName(roomType == null ? "" : roomType.getName());
+            room.setHasBookings(bookedRoomIds.contains(room.getId()));
         });
     }
 

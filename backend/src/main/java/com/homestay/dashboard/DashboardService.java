@@ -53,7 +53,8 @@ public class DashboardService {
                 .eq(SysUser::getRole, "GUEST")
                 .eq(SysUser::getStatus, 1));
         long onlineEmployees = loginSessionMapper.selectCount(new LambdaQueryWrapper<LoginSession>()
-                .eq(LoginSession::getOnlineStatus, "ONLINE"));
+                .eq(LoginSession::getOnlineStatus, "ONLINE")
+                .in(LoginSession::getRole, "ADMIN", "EMPLOYEE"));
         long todayCheckIns = bookingMapper.selectCount(new LambdaQueryWrapper<Booking>()
                 .eq(Booking::getCheckInDate, LocalDate.now())
                 .in(Booking::getStatus, List.of("CONFIRMED", "CHECKED_IN")));

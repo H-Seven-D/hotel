@@ -37,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 LoginSession session = loginSessionMapper.selectById(user.sessionId());
                 SysUser account = sysUserMapper.selectById(user.id());
                 if (session != null && "ONLINE".equals(session.getOnlineStatus())
+                        && user.id().equals(session.getUserId())
                         && account != null && Integer.valueOf(1).equals(account.getStatus())
                         && user.role().equals(account.getRole())) {
                     UsernamePasswordAuthenticationToken authentication =

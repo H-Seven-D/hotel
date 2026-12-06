@@ -37,6 +37,24 @@ async function layoutMetrics(page) {
   })
 }
 
+async function logoutSession(page) {
+  await page.evaluate(async () => {
+    const token = sessionStorage.getItem('homestay_token')
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        })
+      } catch {
+        // Session cleanup is best effort for the visual test.
+      }
+    }
+    sessionStorage.removeItem('homestay_token')
+    sessionStorage.removeItem('homestay_user')
+  })
+}
+
 try {
   const guestContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   const page = await guestContext.newPage()
@@ -81,6 +99,7 @@ try {
   const guestOrdersLayout = await layoutMetrics(page)
   await page.goto(`${baseUrl}/guest/profile`, { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: '个人资料' }).waitFor()
+  await logoutSession(page)
 
   const adminContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   const adminPage = await adminContext.newPage()
@@ -105,6 +124,12 @@ try {
     await adminPage.getByRole('heading', { name: route[1], level: 1 }).waitFor()
     routeChecks[route[0]] = 'ok'
   }
+  await adminPage.goto(`${baseUrl}/admin/guests`, { waitUntil: 'networkidle' })
+  const guestBindButtonVisible = await adminPage.getByRole('button', { name: '为已有客户开通' }).isVisible()
+  await adminPage.getByRole('button', { name: '为已有客户开通' }).click()
+  await adminPage.getByRole('dialog').getByText('为已有客户开通游客账号', { exact: true }).waitFor()
+  const guestBindDialogVisible = await adminPage.getByRole('dialog').getByText('为已有客户开通游客账号', { exact: true }).isVisible()
+  await adminPage.getByRole('dialog').getByRole('button', { name: '取消' }).click()
   await adminPage.goto(`${baseUrl}/admin/bookings`, { waitUntil: 'networkidle' })
   await adminPage.screenshot({ path: `${outputDir}/admin-bookings-desktop.png`, fullPage: true })
 
@@ -120,6 +145,39 @@ try {
   await employeePage.goto(`${baseUrl}/admin/guests`, { waitUntil: 'networkidle' })
   await employeePage.waitForURL('**/admin/dashboard')
   const employeeRouteRedirected = employeePage.url().endsWith('/admin/dashboard')
+  await logoutSession(employeePage)
+
+  const switchContext = await browser.newContext({ viewport: { width: 1100, height: 800 } })
+  const switchPage = await switchContext.newPage()
+  watch(switchPage, { allow401: true })
+  await switchPage.goto(`${baseUrl}/guest/login`, { waitUntil: 'networkidle' })
+  await switchPage.getByRole('button', { name: '游客登录' }).click()
+  await switchPage.waitForURL('**/guest/orders')
+  const oldGuestToken = await switchPage.evaluate(() => sessionStorage.getItem('homestay_token'))
+  await switchPage.goto(`${baseUrl}/admin/login`, { waitUntil: 'networkidle' })
+  await switchPage.getByPlaceholder('请输入账号').fill('employee')
+  await switchPage.getByPlaceholder('请输入密码').fill('Staff@123')
+  await switchPage.getByRole('button', { name: '登录系统' }).click()
+  await switchPage.waitForURL('**/admin/dashboard')
+  const oldGuestTokenStatus = await switchPage.evaluate(async (token) => {
+    const response = await fetch('/api/guest/profile', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    return response.status
+  }, oldGuestToken)
+  const oldStaffToken = await switchPage.evaluate(() => sessionStorage.getItem('homestay_token'))
+  await switchPage.goto(`${baseUrl}/guest/login`, { waitUntil: 'networkidle' })
+  await switchPage.getByRole('button', { name: '游客登录' }).click()
+  await switchPage.waitForURL('**/guest/orders')
+  const oldStaffTokenStatus = await switchPage.evaluate(async (token) => {
+    const response = await fetch('/api/dashboard/overview', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    return response.status
+  }, oldStaffToken)
+  await logoutSession(switchPage)
+  await switchContext.close()
+  const crossPortalSessionsClosed = oldGuestTokenStatus === 401 && oldStaffTokenStatus === 401
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const mobilePage = await mobileContext.newPage()
@@ -165,11 +223,14 @@ try {
     for (let i = 3; i < data.length; i += 400) if (data[i] > 0) visible += 1
     return { width: canvas.width, height: canvas.height, visible }
   })
+  await logoutSession(adminPage)
 
   const result = {
     guestHome: 'ok', guestStay: 'ok', guestOrders: 'ok', guestProfile: 'ok',
     legacySessionCleared, guestLoginWorks, guestSessionAfterLogin, heroImageLoaded, adminMenuVisible,
-    employeeGuestMenuVisible, employeeRouteRedirected, guestExpiredRedirect, staffExpiredRedirect, routeChecks,
+    guestBindButtonVisible, guestBindDialogVisible,
+    employeeGuestMenuVisible, employeeRouteRedirected, guestExpiredRedirect, staffExpiredRedirect,
+    crossPortalSessionsClosed, oldGuestTokenStatus, oldStaffTokenStatus, routeChecks,
     layouts: { guestHome: guestHomeLayout, guestStay: stayLayout, guestOrders: guestOrdersLayout, adminDashboard: adminDashboardLayout, guestMobile: guestMobileLayout },
     chartPixelCheck, consoleErrors, pageErrors
   }
@@ -178,7 +239,9 @@ try {
   const layouts = Object.values(result.layouts)
   const invalidLayout = layouts.some((layout) => layout.horizontalOverflow > 1 || layout.clippedButtons.length > 0)
   if (!legacySessionCleared || !guestLoginWorks || !heroImageLoaded || !adminMenuVisible ||
-      employeeGuestMenuVisible || !employeeRouteRedirected || !guestExpiredRedirect || !staffExpiredRedirect || chartPixelCheck.visible === 0 ||
+      !guestBindButtonVisible || !guestBindDialogVisible ||
+      employeeGuestMenuVisible || !employeeRouteRedirected || !guestExpiredRedirect || !staffExpiredRedirect ||
+      !crossPortalSessionsClosed || chartPixelCheck.visible === 0 ||
       invalidLayout || consoleErrors.length || pageErrors.length) process.exitCode = 1
 } finally {
   await browser.close()

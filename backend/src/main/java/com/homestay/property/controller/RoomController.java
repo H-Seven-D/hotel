@@ -30,16 +30,17 @@ public class RoomController {
 
     @GetMapping
     public ApiResponse<PageResponse<Room>> page(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) Long propertyId,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "propertyId", required = false) Long propertyId,
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "keyword", required = false) String keyword) {
         return ApiResponse.success(roomService.page(current, size, propertyId, status, keyword));
     }
 
     @GetMapping("/options")
-    public ApiResponse<List<Room>> options(@RequestParam(required = false) Long propertyId) {
+    public ApiResponse<List<Room>> options(
+            @RequestParam(value = "propertyId", required = false) Long propertyId) {
         return ApiResponse.success(roomService.options(propertyId));
     }
 
@@ -51,28 +52,28 @@ public class RoomController {
 
     @PutMapping("/{id}")
     @AuditAction(module = "房间管理", action = "修改房间")
-    public ApiResponse<Room> update(@PathVariable Long id,
+    public ApiResponse<Room> update(@PathVariable("id") Long id,
                                     @Valid @RequestBody RoomService.RoomRequest request) {
         return ApiResponse.success(roomService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     @AuditAction(module = "房间管理", action = "删除房间")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable("id") Long id) {
         roomService.delete(id);
         return ApiResponse.success();
     }
 
     @PutMapping("/{id}/status")
     @AuditAction(module = "房间调度", action = "变更房间状态")
-    public ApiResponse<Room> changeStatus(@PathVariable Long id,
+    public ApiResponse<Room> changeStatus(@PathVariable("id") Long id,
                                           @Valid @RequestBody RoomService.StatusRequest request) {
         return ApiResponse.success(roomService.changeStatus(
                 id, request.status(), request.notes(), SecurityUtils.currentUser()));
     }
 
     @GetMapping("/{id}/status-logs")
-    public ApiResponse<List<RoomStatusLog>> statusLogs(@PathVariable Long id) {
+    public ApiResponse<List<RoomStatusLog>> statusLogs(@PathVariable("id") Long id) {
         return ApiResponse.success(roomService.statusLogs(id));
     }
 }

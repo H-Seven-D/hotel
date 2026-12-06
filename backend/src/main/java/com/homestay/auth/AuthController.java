@@ -53,6 +53,7 @@ public class AuthController {
         session.setUserId(user.getId());
         session.setUsername(user.getUsername());
         session.setRealName(user.getRealName());
+        session.setRole(user.getRole());
         session.setLoginTime(LocalDateTime.now());
         session.setOnlineStatus("ONLINE");
         session.setIpAddress(clientIp(servletRequest));

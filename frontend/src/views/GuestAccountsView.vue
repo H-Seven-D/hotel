@@ -1,15 +1,24 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Search, SwitchButton } from '@element-plus/icons-vue'
+import { Link, Plus, Refresh, Search, SwitchButton } from '@element-plus/icons-vue'
 import http from '../api/http'
 import PageHeader from '../components/PageHeader.vue'
 import StatusTag from '../components/StatusTag.vue'
 
 const loading = ref(false)
+const saving = ref(false)
 const rows = ref([])
 const total = ref(0)
+const bindVisible = ref(false)
+const bindFormRef = ref()
+const customerOptions = ref([])
 const query = reactive({ current: 1, size: 10, keyword: '', status: null })
+const bindForm = reactive({ customerId: null, password: '' })
+const bindRules = {
+  customerId: [{ required: true, message: '请选择客户档案', trigger: 'change' }],
+  password: [{ required: true, min: 8, message: '初始密码至少需要 8 个字符', trigger: 'blur' }]
+}
 
 async function load() {
   loading.value = true
@@ -21,6 +30,36 @@ async function load() {
     ElMessage.error(error.message)
   } finally {
     loading.value = false
+  }
+}
+
+async function loadUnboundCustomers() {
+  try {
+    const response = await http.get('/admin/guests/unbound-customers')
+    customerOptions.value = response.data
+  } catch (error) {
+    ElMessage.error(error.message)
+  }
+}
+
+async function openBind() {
+  Object.assign(bindForm, { customerId: null, password: '' })
+  await loadUnboundCustomers()
+  bindVisible.value = true
+}
+
+async function submitBind() {
+  await bindFormRef.value.validate()
+  saving.value = true
+  try {
+    await http.post('/admin/guests/bind', bindForm)
+    ElMessage.success('游客账号已开通')
+    bindVisible.value = false
+    await load()
+  } catch (error) {
+    ElMessage.error(error.message)
+  } finally {
+    saving.value = false
   }
 }
 
@@ -56,6 +95,7 @@ onMounted(load)
 <template>
   <div>
     <PageHeader title="游客账号" description="查看游客注册信息、预订数量并管理账号状态。">
+      <el-button type="primary" :icon="Plus" @click="openBind">为已有客户开通</el-button>
       <el-button :icon="Refresh" @click="load">刷新</el-button>
     </PageHeader>
     <section class="panel">
@@ -91,5 +131,31 @@ onMounted(load)
         </div>
       </div>
     </section>
+
+    <el-dialog v-model="bindVisible" title="为已有客户开通游客账号" width="560px" destroy-on-close>
+      <el-form ref="bindFormRef" :model="bindForm" :rules="bindRules" label-position="top">
+        <el-form-item label="客户档案" prop="customerId">
+          <el-select v-model="bindForm.customerId" filterable placeholder="选择尚未绑定账号的客户" style="width: 100%">
+            <el-option
+              v-for="item in customerOptions"
+              :key="item.id"
+              :label="`${item.name} · ${item.phone}`"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="初始密码" prop="password">
+          <el-input v-model="bindForm.password" type="password" show-password placeholder="至少 8 个字符" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="bindVisible = false">取消</el-button>
+          <el-button type="primary" :loading="saving" :disabled="!customerOptions.length" @click="submitBind">
+            开通账号
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>

@@ -25,16 +25,18 @@ public class PublicPortalController {
     }
 
     @GetMapping("/properties/{id}")
-    public ApiResponse<PublicPortalService.PropertyDetail> detail(@PathVariable Long id) {
+    public ApiResponse<PublicPortalService.PropertyDetail> detail(@PathVariable("id") Long id) {
         return ApiResponse.success(publicPortalService.detail(id));
     }
 
     @GetMapping("/availability")
     public ApiResponse<List<PublicPortalService.AvailableRoom>> availability(
-            @RequestParam Long propertyId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkInDate,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate,
-            @RequestParam(defaultValue = "1") Integer guestCount) {
+            @RequestParam("propertyId") Long propertyId,
+            @RequestParam("checkInDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkInDate,
+            @RequestParam("checkOutDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOutDate,
+            @RequestParam(value = "guestCount", defaultValue = "1") Integer guestCount) {
         return ApiResponse.success(publicPortalService.availableRooms(
                 propertyId, checkInDate, checkOutDate, guestCount));
     }

@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS login_session (
     user_id BIGINT NOT NULL,
     username VARCHAR(50) NOT NULL,
     real_name VARCHAR(50) NOT NULL,
+    role VARCHAR(20) NOT NULL,
     login_time DATETIME NOT NULL,
     logout_time DATETIME,
     online_status VARCHAR(20) NOT NULL,

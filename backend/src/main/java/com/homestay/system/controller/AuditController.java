@@ -25,11 +25,12 @@ public class AuditController {
 
     @GetMapping("/sessions")
     public ApiResponse<PageResponse<LoginSession>> sessions(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String status) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "status", required = false) String status) {
         LambdaQueryWrapper<LoginSession> query = new LambdaQueryWrapper<LoginSession>()
+                .in(LoginSession::getRole, "ADMIN", "EMPLOYEE")
                 .and(StringUtils.hasText(keyword), wrapper -> wrapper
                         .like(LoginSession::getUsername, keyword)
                         .or()
@@ -43,11 +44,11 @@ public class AuditController {
 
     @GetMapping("/operations")
     public ApiResponse<PageResponse<OperationLog>> operations(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String module,
-            @RequestParam(required = false) String result) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "module", required = false) String module,
+            @RequestParam(value = "result", required = false) String result) {
         LambdaQueryWrapper<OperationLog> query = new LambdaQueryWrapper<OperationLog>()
                 .and(StringUtils.hasText(keyword), wrapper -> wrapper
                         .like(OperationLog::getUsername, keyword)

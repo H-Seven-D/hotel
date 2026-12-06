@@ -25,9 +25,9 @@ public class GuestBookingController {
 
     @GetMapping
     public ApiResponse<PageResponse<Booking>> page(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) String status) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "status", required = false) String status) {
         return ApiResponse.success(guestBookingService.page(
                 SecurityUtils.currentUser(), current, size, status));
     }
@@ -42,7 +42,7 @@ public class GuestBookingController {
 
     @PostMapping("/{id}/cancel")
     @AuditAction(module = "游客预订", action = "取消游客预订")
-    public ApiResponse<Booking> cancel(@PathVariable Long id) {
+    public ApiResponse<Booking> cancel(@PathVariable("id") Long id) {
         return ApiResponse.success(guestBookingService.cancel(
                 id, SecurityUtils.currentUser()));
     }

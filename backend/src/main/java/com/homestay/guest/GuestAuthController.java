@@ -93,6 +93,7 @@ public class GuestAuthController {
         session.setUserId(user.getId());
         session.setUsername(user.getUsername());
         session.setRealName(user.getRealName());
+        session.setRole(user.getRole());
         session.setLoginTime(LocalDateTime.now());
         session.setOnlineStatus("ONLINE");
         session.setIpAddress(clientIp(servletRequest));
@@ -154,7 +155,9 @@ public class GuestAuthController {
 
     public record RegisterRequest(
             @NotBlank(message = "请输入姓名") String name,
+            @NotBlank(message = "请输入手机号")
             @Pattern(regexp = "^1\\d{10}$", message = "请输入正确的 11 位手机号") String phone,
+            @NotBlank(message = "请输入密码")
             @Size(min = 8, message = "密码至少需要 8 个字符") String password,
             @Email(message = "邮箱格式不正确") String email
     ) {

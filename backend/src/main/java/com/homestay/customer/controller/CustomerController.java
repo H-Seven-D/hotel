@@ -26,9 +26,9 @@ public class CustomerController {
 
     @GetMapping
     public ApiResponse<PageResponse<Customer>> page(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "keyword", required = false) String keyword) {
         return ApiResponse.success(customerService.page(current, size, keyword));
     }
 
@@ -40,14 +40,14 @@ public class CustomerController {
 
     @PutMapping("/{id}")
     @AuditAction(module = "客户管理", action = "修改客户")
-    public ApiResponse<Customer> update(@PathVariable Long id,
+    public ApiResponse<Customer> update(@PathVariable("id") Long id,
                                         @Valid @RequestBody CustomerService.CustomerRequest request) {
         return ApiResponse.success(customerService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     @AuditAction(module = "客户管理", action = "删除客户")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable("id") Long id) {
         customerService.delete(id);
         return ApiResponse.success();
     }

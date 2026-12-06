@@ -27,4 +27,6 @@ public class Room {
     private String propertyName;
     @TableField(exist = false)
     private String roomTypeName;
+    @TableField(exist = false)
+    private Boolean hasBookings;
 }

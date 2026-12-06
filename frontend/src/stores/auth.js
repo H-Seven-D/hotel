@@ -40,7 +40,19 @@ export const useAuthStore = defineStore('auth', () => {
     sessionStorage.setItem(USER_KEY, JSON.stringify(user.value))
   }
 
+  async function endActiveSession() {
+    if (!token.value) return
+    try {
+      await http.post('/auth/logout')
+    } catch {
+      // The local session still has to be replaced when the server copy already expired.
+    } finally {
+      clearSession()
+    }
+  }
+
   async function staffLogin(credentials) {
+    await endActiveSession()
     const response = await http.post('/auth/login', credentials)
     if (response.data.user.role === 'GUEST') {
       throw new Error('请使用游客入口登录')
@@ -50,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function guestLogin(credentials) {
+    await endActiveSession()
     const response = await http.post('/guest/auth/login', credentials)
     if (response.data.user.role !== 'GUEST') {
       throw new Error('游客账号信息不正确')

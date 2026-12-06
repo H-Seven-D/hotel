@@ -26,11 +26,11 @@ public class RoomTypeController {
 
     @GetMapping
     public ApiResponse<PageResponse<RoomType>> page(
-            @RequestParam(defaultValue = "1") long current,
-            @RequestParam(defaultValue = "10") long size,
-            @RequestParam(required = false) Long propertyId,
-            @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String status) {
+            @RequestParam(value = "current", defaultValue = "1") long current,
+            @RequestParam(value = "size", defaultValue = "10") long size,
+            @RequestParam(value = "propertyId", required = false) Long propertyId,
+            @RequestParam(value = "keyword", required = false) String keyword,
+            @RequestParam(value = "status", required = false) String status) {
         return ApiResponse.success(roomTypeService.page(current, size, propertyId, keyword, status));
     }
 
@@ -42,14 +42,14 @@ public class RoomTypeController {
 
     @PutMapping("/{id}")
     @AuditAction(module = "房型管理", action = "修改房型")
-    public ApiResponse<RoomType> update(@PathVariable Long id,
+    public ApiResponse<RoomType> update(@PathVariable("id") Long id,
                                         @Valid @RequestBody RoomTypeService.RoomTypeRequest request) {
         return ApiResponse.success(roomTypeService.update(id, request));
     }
 
     @DeleteMapping("/{id}")
     @AuditAction(module = "房型管理", action = "删除房型")
-    public ApiResponse<Void> delete(@PathVariable Long id) {
+    public ApiResponse<Void> delete(@PathVariable("id") Long id) {
         roomTypeService.delete(id);
         return ApiResponse.success();
     }

@@ -2,6 +2,20 @@ USE homestay_booking;
 
 SET @column_exists = (
     SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'login_session' AND COLUMN_NAME = 'role'
+);
+SET @sql = IF(@column_exists = 0, 'ALTER TABLE login_session ADD COLUMN role VARCHAR(20) NULL AFTER real_name', 'SELECT 1');
+PREPARE migration_stmt FROM @sql;
+EXECUTE migration_stmt;
+DEALLOCATE PREPARE migration_stmt;
+
+UPDATE login_session session_record
+JOIN sys_user account ON account.id = session_record.user_id
+SET session_record.role = account.role
+WHERE session_record.role IS NULL;
+
+SET @column_exists = (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'customer' AND COLUMN_NAME = 'user_id'
 );
 SET @sql = IF(@column_exists = 0, 'ALTER TABLE customer ADD COLUMN user_id BIGINT NULL AFTER phone', 'SELECT 1');
