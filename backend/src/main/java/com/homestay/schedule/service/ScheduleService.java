@@ -1,6 +1,7 @@
 package com.homestay.schedule.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.homestay.common.BusinessException;
 import com.homestay.common.PageResponse;
@@ -49,9 +50,10 @@ public class ScheduleService {
     }
 
     public List<EmployeeOption> employeeOptions() {
-        return userMapper.selectList(new LambdaQueryWrapper<SysUser>()
-                        .eq(SysUser::getStatus, 1)
-                        .orderByAsc(SysUser::getRealName))
+        return userMapper.selectList(new QueryWrapper<SysUser>()
+                        .in("role", "ADMIN", "EMPLOYEE")
+                        .eq("status", 1)
+                        .orderByAsc("real_name"))
                 .stream()
                 .map(user -> new EmployeeOption(user.getId(), user.getRealName(), user.getRole()))
                 .toList();
@@ -84,8 +86,9 @@ public class ScheduleService {
 
     private void validate(ScheduleRequest request, Long excludeId) {
         SysUser user = userMapper.selectById(request.userId());
-        if (user == null || user.getStatus() != 1) {
-            throw new BusinessException("排班员工不存在或已停用");
+        if (user == null || user.getStatus() != 1
+                || (!"ADMIN".equals(user.getRole()) && !"EMPLOYEE".equals(user.getRole()))) {
+            throw new BusinessException("排班员工不存在、已停用或不是内部员工");
         }
         Property property = propertyMapper.selectById(request.propertyId());
         if (property == null) {
@@ -156,3 +159,6 @@ public class ScheduleService {
     ) {
     }
 }
+
+
+

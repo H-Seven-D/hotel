@@ -10,8 +10,12 @@ const browser = await chromium.launch({ headless: true, executablePath: edgePath
 const consoleErrors = []
 const pageErrors = []
 
-function watch(page) {
-  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
+function watch(page, options = {}) {
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return
+    if (options.allow401 && message.text().includes('401')) return
+    consoleErrors.push(message.text())
+  })
   page.on('pageerror', (error) => pageErrors.push(error.message))
 }
 
@@ -128,6 +132,29 @@ try {
   await mobilePage.locator('.guest-mobile-panel').waitFor()
   await mobilePage.screenshot({ path: `${outputDir}/guest-mobile-menu.png`, fullPage: true })
 
+  const guestExpiredContext = await browser.newContext({ viewport: { width: 1100, height: 800 } })
+  const guestExpiredPage = await guestExpiredContext.newPage()
+  watch(guestExpiredPage, { allow401: true })
+  await guestExpiredPage.addInitScript(() => {
+    sessionStorage.setItem('homestay_token', 'expired-guest-token')
+    sessionStorage.setItem('homestay_user', JSON.stringify({ id: 999, role: 'GUEST', username: 'expired' }))
+  })
+  await guestExpiredPage.goto(`${baseUrl}/guest/orders`, { waitUntil: 'domcontentloaded' })
+  await guestExpiredPage.waitForURL((url) => url.pathname === '/guest/login')
+  const guestExpiredRedirect = guestExpiredPage.url().startsWith(`${baseUrl}/guest/login`)
+  await guestExpiredContext.close()
+
+  const staffExpiredContext = await browser.newContext({ viewport: { width: 1100, height: 800 } })
+  const staffExpiredPage = await staffExpiredContext.newPage()
+  watch(staffExpiredPage, { allow401: true })
+  await staffExpiredPage.addInitScript(() => {
+    sessionStorage.setItem('homestay_token', 'expired-staff-token')
+    sessionStorage.setItem('homestay_user', JSON.stringify({ id: 998, role: 'EMPLOYEE', username: 'expired' }))
+  })
+  await staffExpiredPage.goto(`${baseUrl}/admin/dashboard`, { waitUntil: 'domcontentloaded' })
+  await staffExpiredPage.waitForURL((url) => url.pathname === '/admin/login')
+  const staffExpiredRedirect = staffExpiredPage.url().startsWith(`${baseUrl}/admin/login`)
+  await staffExpiredContext.close()
   await adminPage.goto(`${baseUrl}/admin/dashboard`, { waitUntil: 'networkidle' })
   await adminPage.getByRole('heading', { name: '运营总览', level: 1 }).waitFor()
   await adminPage.waitForTimeout(1000)
@@ -142,7 +169,7 @@ try {
   const result = {
     guestHome: 'ok', guestStay: 'ok', guestOrders: 'ok', guestProfile: 'ok',
     legacySessionCleared, guestLoginWorks, guestSessionAfterLogin, heroImageLoaded, adminMenuVisible,
-    employeeGuestMenuVisible, employeeRouteRedirected, routeChecks,
+    employeeGuestMenuVisible, employeeRouteRedirected, guestExpiredRedirect, staffExpiredRedirect, routeChecks,
     layouts: { guestHome: guestHomeLayout, guestStay: stayLayout, guestOrders: guestOrdersLayout, adminDashboard: adminDashboardLayout, guestMobile: guestMobileLayout },
     chartPixelCheck, consoleErrors, pageErrors
   }
@@ -151,11 +178,14 @@ try {
   const layouts = Object.values(result.layouts)
   const invalidLayout = layouts.some((layout) => layout.horizontalOverflow > 1 || layout.clippedButtons.length > 0)
   if (!legacySessionCleared || !guestLoginWorks || !heroImageLoaded || !adminMenuVisible ||
-      employeeGuestMenuVisible || !employeeRouteRedirected || chartPixelCheck.visible === 0 ||
+      employeeGuestMenuVisible || !employeeRouteRedirected || !guestExpiredRedirect || !staffExpiredRedirect || chartPixelCheck.visible === 0 ||
       invalidLayout || consoleErrors.length || pageErrors.length) process.exitCode = 1
 } finally {
   await browser.close()
 }
+
+
+
 
 
 

@@ -22,13 +22,27 @@ http.interceptors.response.use(
   },
   (error) => {
     if (error.response?.status === 401) {
+      let currentUser = null
+      try {
+        currentUser = JSON.parse(sessionStorage.getItem('homestay_user') || 'null')
+      } catch {
+        currentUser = null
+      }
+      const currentPath = `${window.location.pathname}${window.location.search}`
+      const guestContext = currentUser?.role === 'GUEST'
+        || window.location.pathname.startsWith('/guest')
+        || window.location.pathname.startsWith('/stay')
+        || window.location.pathname === '/'
       sessionStorage.removeItem('homestay_token')
       sessionStorage.removeItem('homestay_user')
       localStorage.removeItem('homestay_token')
       localStorage.removeItem('homestay_user')
-      const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`)
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.href = `/login?redirect=${redirect}`
+      const loginPath = guestContext ? '/guest/login' : '/admin/login'
+      const alreadyOnLogin = window.location.pathname === '/guest/login'
+        || window.location.pathname === '/guest/register'
+        || window.location.pathname === '/admin/login'
+      if (!alreadyOnLogin) {
+        window.location.href = `${loginPath}?redirect=${encodeURIComponent(currentPath)}`
       }
     }
     const message = error.response?.data?.message || error.message || '网络请求失败'
@@ -37,3 +51,4 @@ http.interceptors.response.use(
 )
 
 export default http
+

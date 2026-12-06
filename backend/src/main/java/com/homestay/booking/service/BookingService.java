@@ -65,7 +65,7 @@ public class BookingService {
 
     @Transactional
     public Booking create(BookingRequest request, AuthUser operator) {
-        ValidatedBooking validated = validateRequest(request, null);
+        ValidatedBooking validated = validateRequest(request, null, null);
         Booking booking = new Booking();
         apply(booking, request);
         booking.setBookingNo(generateBookingNo());
@@ -90,12 +90,55 @@ public class BookingService {
         if (!"PENDING".equals(booking.getStatus()) && !"CONFIRMED".equals(booking.getStatus())) {
             throw new BusinessException("当前预订状态不允许修改");
         }
-        ValidatedBooking validated = validateRequest(request, id);
+
+        Long oldRoomId = booking.getRoomId();
+        Long newRoomId = request.roomId();
+        Room oldRoom;
+        Room newRoom;
+        if (oldRoomId.equals(newRoomId)) {
+            oldRoom = roomMapper.selectByIdForUpdate(oldRoomId);
+            newRoom = oldRoom;
+        } else if (oldRoomId < newRoomId) {
+            oldRoom = roomMapper.selectByIdForUpdate(oldRoomId);
+            newRoom = roomMapper.selectByIdForUpdate(newRoomId);
+        } else {
+            newRoom = roomMapper.selectByIdForUpdate(newRoomId);
+            oldRoom = roomMapper.selectByIdForUpdate(oldRoomId);
+        }
+
+        ValidatedBooking validated = validateRequest(request, id, newRoom);
         apply(booking, request);
         booking.setTotalAmount(calculateAmount(validated.roomType(), request));
         booking.setUpdatedAt(LocalDateTime.now());
         bookingMapper.updateById(booking);
+        synchronizeRoomStatusAfterUpdate(oldRoom, newRoom, booking.getId());
         return booking;
+    }
+
+    private void synchronizeRoomStatusAfterUpdate(Room oldRoom, Room newRoom, Long bookingId) {
+        LocalDateTime now = LocalDateTime.now();
+        if (oldRoom == null || newRoom == null) {
+            return;
+        }
+        if (oldRoom.getId().equals(newRoom.getId())) {
+            if ("AVAILABLE".equals(oldRoom.getStatus())) {
+                oldRoom.setStatus("RESERVED");
+                oldRoom.setUpdatedAt(now);
+                roomMapper.updateById(oldRoom);
+            }
+            return;
+        }
+        if ("AVAILABLE".equals(newRoom.getStatus())) {
+            newRoom.setStatus("RESERVED");
+            newRoom.setUpdatedAt(now);
+            roomMapper.updateById(newRoom);
+        }
+        if ("RESERVED".equals(oldRoom.getStatus())
+                && !hasOtherActiveBookings(oldRoom.getId(), bookingId)) {
+            oldRoom.setStatus("AVAILABLE");
+            oldRoom.setUpdatedAt(now);
+            roomMapper.updateById(oldRoom);
+        }
     }
 
     @Transactional
@@ -185,7 +228,7 @@ public class BookingService {
         return booking;
     }
 
-    private ValidatedBooking validateRequest(BookingRequest request, Long excludeId) {
+    private ValidatedBooking validateRequest(BookingRequest request, Long excludeId, Room lockedRoom) {
         if (request.checkInDate() == null || request.checkOutDate() == null) {
             throw new BusinessException("请选择入住和退房日期");
         }
@@ -199,7 +242,7 @@ public class BookingService {
         if (property == null || !"ACTIVE".equals(property.getStatus())) {
             throw new BusinessException("所选门店不可预订");
         }
-        Room room = roomMapper.selectByIdForUpdate(request.roomId());
+        Room room = lockedRoom != null ? lockedRoom : roomMapper.selectByIdForUpdate(request.roomId());
         if (room == null || !request.propertyId().equals(room.getPropertyId())) {
             throw new BusinessException("所选房间不属于该门店");
         }
@@ -290,6 +333,7 @@ public class BookingService {
     ) {
     }
 }
+
 
 
 
